@@ -1,0 +1,12 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.*
+*.pem
+*.key
+secrets
+data
+Dockerfile
+.dockerignore

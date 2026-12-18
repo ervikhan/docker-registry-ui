@@ -1,0 +1,9 @@
+.env
+secrets/*
+!secrets/.gitkeep
+data/
+node_modules/
+*.log
+*.pem
+*.key
+.DS_Store

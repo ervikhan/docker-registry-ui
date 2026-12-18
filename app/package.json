@@ -1,0 +1,17 @@
+{
+  "name": "private-registry-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web UI + BFF untuk Private Docker Registry (registry:3.1.4) di balik Nginx",
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "hash-password": "node src/tools/hash-password.js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

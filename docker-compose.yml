@@ -1,0 +1,119 @@
+# Private Docker Registry + Web UI — dirancang berada di belakang Nginx (host).
+#   Nginx (TLS) ──► 127.0.0.1:${REGISTRY_BIND_PORT}  registry:3.1.4   (docker push/pull)
+#   Nginx (TLS) ──► 127.0.0.1:${UI_BIND_PORT}        registry-ui      (browser)
+#   registry-ui ──► http://registry:5000 (nama DNS compose; kredensial layanan dari Docker secret)
+name: private-registry
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 256
+  init: true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  registry:
+    <<: *hardening
+    image: registry:3.1.4
+    # Nama config dapat diganti sementara (config.readonly.yml) oleh scripts/gc.sh
+    command: ["serve", "/etc/distribution/${REGISTRY_CONFIG:-config.yml}"]
+    environment:
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+      OTEL_TRACES_EXPORTER: "none"
+    volumes:
+      - registry-data:/var/lib/registry
+      - ./registry:/etc/distribution:ro
+    secrets:
+      - registry_htpasswd
+    tmpfs:
+      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+    ports:
+      # Hanya loopback host -> hanya Nginx yang bisa menjangkau. JANGAN ganti ke 0.0.0.0.
+      - "127.0.0.1:${REGISTRY_BIND_PORT:-5000}:5000"
+    networks: [internal, edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5001/debug/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 1g
+
+  ui:
+    <<: *hardening
+    build:
+      context: ./app
+      args:
+        VERSION: "${UI_VERSION:-1.0.0}"
+    image: private-registry-ui:${UI_VERSION:-1.0.0}
+    user: "10001:10001"
+    depends_on:
+      registry:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      REGISTRY_URL: "http://registry:5000"
+      REGISTRY_USERNAME: "${REGISTRY_UI_USERNAME:-ui-service}"
+      REGISTRY_PASSWORD_FILE: /run/secrets/registry_ui_password
+      REGISTRY_PUBLIC_HOST: "${REGISTRY_PUBLIC_HOST:?isi REGISTRY_PUBLIC_HOST di .env}"
+      REGISTRY_SERVICE_NAME: registry
+      PUBLIC_URL: "${PUBLIC_URL:?isi PUBLIC_URL di .env}"
+      SESSION_SECRET_FILE: /run/secrets/session_secret
+      UI_USERS_FILE: /run/secrets/ui_users
+      TRUST_PROXY: "${TRUST_PROXY:-loopback,172.28.250.0/24}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-auto}"
+      REQUIRE_HTTPS: "${REQUIRE_HTTPS:-true}"
+      ALLOW_DELETE: "${ALLOW_DELETE:-true}"
+      SESSION_TTL_MINUTES: "${SESSION_TTL_MINUTES:-480}"
+      SESSION_IDLE_MINUTES: "${SESSION_IDLE_MINUTES:-30}"
+      API_RATE_LIMIT: "${API_RATE_LIMIT:-300}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+    volumes:
+      - ui-data:/data
+    secrets:
+      - registry_ui_password
+      - session_secret
+      - ui_users
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
+    ports:
+      - "127.0.0.1:${UI_BIND_PORT:-8080}:8080"
+    networks: [internal, edge]
+    mem_limit: 256m
+
+networks:
+  # "internal": jaringan privat ui <-> registry TANPA rute keluar (internal: true). Tidak ada container
+  # lain di host yang berada di sini, sehingga registry tidak terjangkau dari kontainer asing.
+  internal:
+    internal: true
+  # "edge": diperlukan hanya agar Docker dapat mem-publish port loopback untuk Nginx host
+  # (jaringan internal: true tidak bisa publish port). Catatan jujur: edge memiliki rute keluar;
+  # bila perlu blokir egress, tambahkan aturan firewall (DOCKER-USER) untuk subnet ini.
+  # Subnet dipatok agar TRUST_PROXY menunjuk CIDR tepat: gateway bridge = alamat peer Nginx host.
+  edge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "${EDGE_SUBNET:-172.28.250.0/24}"
+
+volumes:
+  registry-data:
+  ui-data:
+
+secrets:
+  registry_htpasswd:
+    file: ./secrets/registry_htpasswd
+  registry_ui_password:
+    file: ./secrets/registry_ui_password
+  session_secret:
+    file: ./secrets/session_secret
+  ui_users:
+    file: ./secrets/ui_users.txt

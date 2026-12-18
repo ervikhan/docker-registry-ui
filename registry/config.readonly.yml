@@ -1,0 +1,45 @@
+# VARIAN READ-ONLY dari config.yml — dipakai sementara oleh scripts/gc.sh selama garbage collection.
+# Jaga agar tetap identik dengan config.yml kecuali blok maintenance.readonly.
+# Nilai dapat ditimpa dengan env REGISTRY_* (mis. REGISTRY_STORAGE_DELETE_ENABLED di compose).
+version: 0.1
+
+log:
+  level: info
+  formatter: json
+  fields:
+    service: registry
+
+storage:
+  filesystem:
+    rootdirectory: /var/lib/registry
+  delete:
+    enabled: true          # wajib agar UI dapat menghapus tag/manifest (DELETE API)
+  cache:
+    blobdescriptor: inmemory
+  maintenance:
+    readonly:              # MODE PERAWATAN: registry menolak push/delete (dipakai scripts/gc.sh)
+      enabled: true
+    uploadpurging:         # bersihkan upload yang terbengkalai
+      enabled: true
+      age: 168h
+      interval: 24h
+      dryrun: false
+
+http:
+  addr: :5000
+  relativeurls: true       # header Location relatif -> aman bila Host/proto dari proxy keliru
+  headers:
+    X-Content-Type-Options: [nosniff]   # satu-satunya sumber header ini (jangan ditambah lagi di Nginx)
+  debug:
+    addr: :5001            # /debug/health hanya untuk healthcheck internal container (tidak dipublikasikan)
+
+auth:
+  htpasswd:
+    realm: Private Registry
+    path: /run/secrets/registry_htpasswd   # hanya bcrypt (htpasswd -B)
+
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
