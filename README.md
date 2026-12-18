@@ -51,8 +51,10 @@ cp .env.example .env && chmod 600 .env
 # Password awal ditampilkan SEKALI di layar — catat.
 
 docker compose config -q      # validasi
-docker compose up -d --build
+docker compose up -d --build  # build image UI di mesin ini, lalu jalankan
 ```
+
+Alternatif tanpa build di server tujuan: lihat [Build image UI & push](#build-image-ui--push-ke-registry-sendiri).
 
 Nginx: salin `nginx/*.conf` ke `/etc/nginx/conf.d/`, ganti `*.example.com` dan path sertifikat, lalu `nginx -t && nginx -s reload`.
 
@@ -60,6 +62,57 @@ Verifikasi end-to-end:
 ```bash
 ./scripts/verify.sh https://registry.example.com https://registry-ui.example.com [user-docker]
 ```
+
+## Build image UI & push ke registry sendiri
+Image UI dibuat dari `app/Dockerfile` (multi-stage; tes dijalankan saat build, build gagal bila tes gagal). Image **tidak** ikut ada di repo, jadi build sekali di satu mesin yang punya Docker, push ke registry Anda, lalu server lain tinggal `pull`.
+
+Arsitektur image mengikuti mesin tempat build. Build di mesin x86_64 menghasilkan image `amd64` (cocok untuk server x86). Build di Mac Apple Silicon menghasilkan `arm64`, yang tidak jalan di server x86 kecuali memakai `docker buildx build --platform linux/amd64`.
+
+### 1. Build (di mesin build, mis. server-testing)
+```bash
+git clone https://github.com/ervikhan/docker-registry-ui.git && cd docker-registry-ui
+# (atau `git pull` bila sudah ada)
+sudo docker build -t private-registry-ui:1.0.0 --build-arg VERSION=1.0.0 app/
+sudo docker images private-registry-ui     # pastikan image muncul
+```
+Perlu akses internet untuk menarik base image `node:22-alpine` dan `gcr.io/distroless/nodejs22-debian12`.
+
+### 2. Tag & push ke registry Anda
+```bash
+REG=registry.example.com        # ganti dengan host registry Anda
+sudo docker login $REG
+sudo docker tag  private-registry-ui:1.0.0 $REG/private-registry-ui:1.0.0
+sudo docker tag  private-registry-ui:1.0.0 $REG/private-registry-ui:latest   # opsional
+sudo docker push $REG/private-registry-ui:1.0.0
+sudo docker push $REG/private-registry-ui:latest
+```
+Cek hasilnya di UI (repo `private-registry-ui`) atau `curl -u user https://$REG/v2/_catalog`.
+
+### 3. Pakai di server tujuan (tanpa build)
+Di `.env` server tujuan:
+```
+UI_IMAGE=registry.example.com/private-registry-ui
+UI_VERSION=1.0.0
+```
+Lalu:
+```bash
+sudo docker login registry.example.com     # sekali saja
+sudo docker compose pull ui
+sudo docker compose up -d --no-build       # --no-build: gagal jelas bila image tidak ada, tidak diam-diam build
+```
+
+### Deploy pertama kali (registry belum jalan)
+Image UI disimpan di registry yang dijalankan compose yang sama, jadi urutannya:
+1. Jalankan registry dulu: `docker compose up -d registry`.
+2. Build, tag, dan push image UI (langkah 1-2 di atas).
+3. Jalankan UI: `docker compose pull ui && docker compose up -d --no-build`.
+
+Alternatif: pada deploy pertama cukup `docker compose up -d --build` di server itu (image dibuat lokal), lalu tag & push dari sana agar server lain bisa memakainya.
+
+### Update versi
+1. Naikkan `UI_VERSION` (mis. 1.0.1), build dengan `--build-arg VERSION=1.0.1` dan tag `:1.0.1`, push.
+2. Ubah `UI_VERSION` di `.env` server, lalu `docker compose pull ui && docker compose up -d --no-build`.
+3. Rollback: kembalikan `UI_VERSION` ke versi sebelumnya dan jalankan perintah yang sama.
 
 ## Pemakaian
 ```bash

@@ -52,7 +52,9 @@ services:
       context: ./app
       args:
         VERSION: "${UI_VERSION:-1.0.0}"
-    image: private-registry-ui:${UI_VERSION:-1.0.0}
+    # Nama image dapat diarahkan ke registry sendiri lewat UI_IMAGE di .env
+    # (mis. registry.example.com/private-registry-ui). Default = nama lokal hasil build.
+    image: ${UI_IMAGE:-private-registry-ui}:${UI_VERSION:-1.0.0}
     user: "10001:10001"
     depends_on:
       registry:
