@@ -121,10 +121,25 @@ docker tag myimage registry.example.com/team/myimage:1.0
 docker push registry.example.com/team/myimage:1.0
 ```
 
-Tambah user UI (`admin` atau `viewer`):
+Tambah user: lihat [Kelola akun](#kelola-akun-satu-password-untuk-ui-dan-docker).
+
+## Kelola akun (satu password untuk UI dan docker)
+Satu akun dipakai untuk **login UI** dan **`docker login` / push / pull**. Skrip `scripts/user.sh` meminta password sekali, lalu menulisnya ke dua file dengan hash masing-masing: `secrets/registry_htpasswd` (bcrypt, untuk registry) dan `secrets/ui_users.txt` (scrypt, untuk UI).
+
 ```bash
-node app/src/tools/hash-password.js <user> <admin|viewer> >> secrets/ui_users.txt
+./scripts/user.sh list                  # daftar akun dan di mana saja ia terdaftar
+./scripts/user.sh add budi              # user baru, role UI viewer (lihat saja)
+./scripts/user.sh add admin2 admin      # user baru dengan role admin UI (bisa hapus + audit log)
+./scripts/user.sh passwd budi           # ganti password (UI dan docker sekaligus)
+./scripts/user.sh del budi              # hapus dari UI dan docker (minta ketik nama user)
 ```
+- Password diketik sendiri (tidak tampil, tidak lewat argumen), minimal 12 karakter, hanya ASCII, maksimal 72 karakter.
+- Jalankan dari folder proyek sebagai pemilik `secrets/` (mis. `root` atau `sudo`). Butuh `htpasswd` (apache2-utils) dan `node`.
+- Akun internal `ui-service` (UI membaca registry) tidak bisa diubah lewat skrip ini.
+- Skrip menolak menghapus admin UI terakhir dan membuat cadangan `secrets/*.bak` sebelum mengubah file.
+- Akun lama yang hanya ada di salah satu file (mis. `docker` dari `init-secrets.sh`) tampil di `list` dengan catatan. Jalankan `add <user>` untuk menyamakannya dengan password baru.
+- Perubahan terbaca UI otomatis. Bila `docker login` belum mengenali perubahan, jalankan `docker compose restart registry`.
+- Jangan mengedit dua file itu dengan `htpasswd` langsung, karena password bisa tidak sama lagi.
 
 ## Garbage collection
 ```bash
