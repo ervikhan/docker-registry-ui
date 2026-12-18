@@ -7,6 +7,21 @@ Docker client ──TLS──► Nginx ──► 127.0.0.1:${REGISTRY_BIND_PORT}
 Browser       ──TLS──► Nginx ──► 127.0.0.1:${UI_BIND_PORT}        registry-ui ──► http://registry:5000
 ```
 
+## Tampilan
+Screenshot diambil dari data demo (bukan data asli).
+
+**Login**
+
+![Login](docs/screenshots/login.png)
+
+**Daftar repositori**
+
+![Daftar repositori](docs/screenshots/repositories.png)
+
+**Detail repositori (tag, digest, platform, ukuran)**
+
+![Detail repositori](docs/screenshots/repository-detail.png)
+
 ## Fitur
 - Registry dengan auth htpasswd (bcrypt), penghapusan tag/manifest diaktifkan.
 - UI: daftar repositori/tag/detail image, hapus tag/manifest (khusus admin), log audit, GC.
