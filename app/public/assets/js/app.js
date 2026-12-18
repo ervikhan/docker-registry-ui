@@ -78,7 +78,7 @@ function shell(route) {
   const sidebar = h('aside', { class: 'sidebar', 'aria-label': 'Navigasi utama' },
     h('div', { class: 'brand' },
       h('div', { class: 'brand-mark' }, icon('layers', 'lg')),
-      h('div', null, h('div', { class: 'brand-name' }, 'Registry'), h('div', { class: 'brand-sub mono truncate' }, state.session.registryHost))),
+      h('div', null, h('div', { class: 'brand-name' }, 'DDR'), h('div', { class: 'brand-sub mono truncate' }, state.session.registryHost))),
     h('nav', { class: 'nav', onclick: closeNav },
       h('div', { class: 'nav-label' }, 'Jelajah'),
       navLink('#/repositories', 'box', 'Repositories', route.name === 'repositories' || route.name === 'repo'),
@@ -120,7 +120,7 @@ async function render() {
   if (route.name === 'audit' && state.session.user.role !== 'admin') { window.location.hash = '#/repositories'; return; }
   const { shellEl, content } = shell(route);
   clear(root).append(shellEl);
-  document.title = `${{ repositories: 'Repositories', repo: route.repo, audit: 'Audit Log', gc: 'Garbage Collection', notfound: 'Tidak ditemukan' }[route.name]} · Registry`;
+  document.title = `${{ repositories: 'Repositories', repo: route.repo, audit: 'Audit Log', gc: 'Garbage Collection', notfound: 'Tidak ditemukan' }[route.name]} · DDR`;
   const ctx = { session: state.session, getHealth: () => state.health, refreshHealth, repoHref };
   const views = { repositories: repositoriesView, repo: repoView, audit: auditView, gc: gcView };
   if (views[route.name]) {

@@ -32,7 +32,7 @@ export function loginView({ onSuccess }) {
 
   const wrap = h('div', { class: 'login' },
     h('div', { class: 'card login-card' },
-      h('div', { class: 'brand' }, h('div', { class: 'brand-mark' }, icon('layers', 'lg')), h('div', null, h('div', { class: 'brand-name' }, 'Private Registry'), h('div', { class: 'brand-sub' }, 'Docker Distribution 3.x'))),
+      h('div', { class: 'brand' }, h('div', { class: 'brand-mark' }, icon('layers', 'lg')), h('div', null, h('div', { class: 'brand-name' }, 'DDR'), h('div', { class: 'brand-sub' }, 'Dinus Docker Registry'))),
       h('h1', null, 'Masuk'),
       h('p', { class: 'dim', }, 'Gunakan akun pengelola registry Anda.'),
       h('div', { class: 'stack' }, h('span'), form)));

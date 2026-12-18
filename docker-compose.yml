@@ -1,4 +1,4 @@
-# Private Docker Registry + Web UI — dirancang berada di belakang Nginx (host).
+# DDR (Dinus Docker Registry): registry + Web UI — dirancang berada di belakang Nginx (host).
 #   Nginx (TLS) ──► 127.0.0.1:${REGISTRY_BIND_PORT}  registry:3.1.4   (docker push/pull)
 #   Nginx (TLS) ──► 127.0.0.1:${UI_BIND_PORT}        registry-ui      (browser)
 #   registry-ui ──► http://registry:5000 (nama DNS compose; kredensial layanan dari Docker secret)

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # =============================================================================
-# Registry UI — multi-stage, hardened.
+# DDR (Dinus Docker Registry) UI — multi-stage, hardened.
 #   stage "build"  : Node penuh -> jalankan pemeriksaan sintaks + unit test, siapkan artefak minimal
 #   stage "runtime": distroless (tanpa shell, tanpa package manager, tanpa npm) -> non-root UID/GID 10001
 # Aplikasi TIDAK memiliki dependensi npm (hanya modul bawaan Node) -> tidak ada
@@ -40,7 +40,7 @@ RUN set -eu; \
 FROM ${RUNTIME_IMAGE} AS runtime
 
 ARG VERSION=1.0.0
-LABEL org.opencontainers.image.title="private-registry-ui" \
+LABEL org.opencontainers.image.title="DDR - Dinus Docker Registry UI" \
       org.opencontainers.image.description="Web UI + BFF untuk Docker Distribution registry:3.x" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="MIT"

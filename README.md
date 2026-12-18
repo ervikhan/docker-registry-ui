@@ -1,4 +1,4 @@
-# Private Docker Registry + Web UI
+# DDR (Dinus Docker Registry)
 
 Registry Docker privat (`registry:3.1.4`) dengan Web UI ringan (Node.js tanpa dependensi), dirancang berada di belakang **Nginx** di host (TLS dihentikan di Nginx).
 
