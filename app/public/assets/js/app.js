@@ -108,6 +108,7 @@ function shell(route) {
 
 /* ---------------------------------------------------------------- render */
 async function render() {
+  root.classList.remove('boot');
   state.cleanup?.();
   state.cleanup = null;
   closeTopLayer();
@@ -144,6 +145,7 @@ async function boot() {
   } catch (err) {
     state.session = { authenticated: false };
     if (err.status === 426 || err.status === 421) {
+      root.classList.remove('boot');
       clear(root).append(h('div', { class: 'login' }, h('div', { class: 'card card-pad login-card' }, h('h1', null, 'Akses ditolak'), h('p', { class: 'dim' }, err.message))));
       return;
     }
